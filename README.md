@@ -133,4 +133,4 @@ NexGuard AI is a defensive cybersecurity MVP demonstrating explainable network-e
 
 ## Licence
 
-MIT. Review this licence choice and all third-party dependency and framework terms before commercial distribution.
+See the repository's LICENSE file for applicable license terms. If no LICENSE file is present, all rights remain with the copyright holder unless otherwise agreed.
