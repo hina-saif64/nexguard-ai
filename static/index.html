@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NexGuard AI | Security Intelligence</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,Arial;color:#e8eef8;background:#0b1220}
+*{box-sizing:border-box}body{margin:0}.wrap{max-width:1200px;margin:auto;padding:28px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}
+h1{font-size:25px;margin:0}small,.muted{color:#9baac0}.tag{border:1px solid #29405f;border-radius:99px;padding:6px 10px;color:#9fd6c0;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.card{background:#121e30;border:1px solid #24364f;border-radius:14px;padding:18px}
+.metric{font-size:30px;font-weight:700;margin-top:8px}.section{margin-top:22px}.section h2{font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid #26364d;vertical-align:top}th{color:#9baac0;font-weight:600}
+button{background:#2563eb;color:white;border:0;border-radius:8px;padding:9px 12px;cursor:pointer}button.secondary{background:#263a56}
+form{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}input,select{width:100%;background:#0b1525;color:#e8eef8;border:1px solid #31445e;border-radius:8px;padding:10px}
+.full{grid-column:1/-1}.notice{padding:12px;background:#172b3b;border-radius:9px;color:#b9d7e8;font-size:13px}
+.risk{font-weight:700}.high{color:#ff9c8e}.medium{color:#f6ce78}.low{color:#9fe0bd}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}form{grid-template-columns:1fr 1fr}.wrap{padding:16px}}
+@media(max-width:520px){.grid{grid-template-columns:1fr 1fr}form{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main class="wrap">
+<header><div><h1>🛡 NexGuard AI</h1><small>Intelligent Network Security & Compliance</small></div><span class="tag">MVP · Defensive monitoring</span></header>
+<div class="notice">Prototype status: deterministic risk scoring and control mapping. No live network scanning, automated blocking, or production compliance certification is performed.</div>
+<section class="grid section" id="metrics">
+<div class="card"><small>Total events</small><div class="metric" id="total">—</div></div>
+<div class="card"><small>Open events</small><div class="metric" id="open">—</div></div>
+<div class="card"><small>High-risk events</small><div class="metric" id="high">—</div></div>
+<div class="card"><small>Average risk</small><div class="metric" id="avg">—</div></div>
+</section>
+<section class="card section"><h2>Ingest a security event</h2>
+<form id="eventForm">
+<input name="source_ip" placeholder="Source IP (e.g. 198.51.100.8)" required>
+<input name="destination_ip" placeholder="Destination IP (e.g. 10.0.0.5)" required>
+<select name="event_type"><option>port_scan</option><option>brute_force</option><option>malware_indicator</option><option>data_exfiltration</option><option>suspicious_login</option></select>
+<select name="severity"><option>low</option><option selected>medium</option><option>high</option><option>critical</option></select>
+<input name="description" placeholder="Short analyst note" class="full">
+<label><input type="checkbox" name="external_exposure" style="width:auto"> External exposure</label>
+<label><input type="checkbox" name="asset_criticality" value="high" style="width:auto"> High-criticality asset</label>
+<button type="submit" class="full">Submit event</button>
+</form><p id="formMessage" class="muted"></p></section>
+<section class="card section"><h2>Recent security events</h2><div style="overflow:auto"><table><thead><tr><th>ID</th><th>Event</th><th>Source → Destination</th><th>Severity</th><th>Risk</th><th>Recommendation / compliance</th><th>Workflow</th></tr></thead><tbody id="events"></tbody></table></div></section>
+<section class="card section"><h2>Proposed response actions</h2><p class="muted">Actions are workflow records only. This demo does not execute changes to networks or endpoints.</p><div style="overflow:auto"><table><thead><tr><th>ID</th><th>Event</th><th>Recommendation</th><th>Approval</th></tr></thead><tbody id="actions"></tbody></table></div></section>
+</main>
+<script>
+const api=async(url,opts={})=>{const r=await fetch(url,opts);if(!r.ok)throw new Error((await r.json()).detail||r.statusText);return r.json()};
+async function refresh(){
+ const [s,ev,ac]=await Promise.all([api('/api/summary'),api('/api/events'),api('/api/actions')]);
+ total.textContent=s.total_events;open.textContent=s.open_events;high.textContent=s.high_risk_events;avg.textContent=s.average_risk;
+ events.innerHTML=ev.map(e=>`<tr><td>${e.id}</td><td><b>${e.event_type}</b><br><small>${e.description||''}</small></td><td>${e.source_ip}<br>↓ ${e.destination_ip}</td><td>${e.severity}</td><td class="risk ${e.risk_score>=70?'high':e.risk_score>=40?'medium':'low'}">${e.risk_score}</td><td>${e.recommendation}<br><small>${e.compliance_controls.map(c=>c.control+' '+c.name).join(' · ')}</small></td><td><button onclick="propose(${e.id})">Propose action</button></td></tr>`).join('')||'<tr><td colspan="7">No events yet. Submit a sample event above.</td></tr>';
+ actions.innerHTML=ac.map(a=>`<tr><td>${a.id}</td><td>${a.event_id}</td><td>${a.rationale}</td><td>${a.approved?'Approved':'Pending approval'}</td></tr>`).join('')||'<tr><td colspan="4">No proposed actions.</td></tr>';
+}
+async function propose(id){try{await api(`/api/events/${id}/propose-action`,{method:'POST',headers:{'X-API-Key':key()}});await refresh()}catch(e){alert(e.message)}}
+function key(){return localStorage.getItem('nexguard_api_key')||'dev-only-change-me'}
+document.getElementById('eventForm').addEventListener('submit',async ev=>{
+ ev.preventDefault();const f=new FormData(ev.target);const payload={source_ip:f.get('source_ip'),destination_ip:f.get('destination_ip'),event_type:f.get('event_type'),severity:f.get('severity'),description:f.get('description'),evidence:{external_exposure:f.has('external_exposure'),asset_criticality:f.has('asset_criticality')?'high':'normal'}};
+ try{const r=await api('/api/events',{method:'POST',headers:{'Content-Type':'application/json','X-API-Key':key()},body:JSON.stringify(payload)});formMessage.textContent=`Event #${r.id} recorded. Risk score: ${r.risk_score}. ${r.recommendation}`;ev.target.reset();await refresh()}catch(e){formMessage.textContent=e.message}
+});
+refresh().catch(e=>console.error(e));
+</script></body></html>

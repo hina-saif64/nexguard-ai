@@ -1,0 +1,12 @@
+services:
+  nexguard:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      NEXGUARD_API_KEY: ${NEXGUARD_API_KEY:-dev-only-change-me}
+      DATABASE_URL: sqlite:////data/nexguard.db
+    volumes:
+      - nexguard_data:/data
+volumes:
+  nexguard_data:
