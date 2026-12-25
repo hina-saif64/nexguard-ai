@@ -1,10 +1,9 @@
-# NexGuard AI
+# NexGuard AI V1.0
 
 **Intelligent Autonomous Network Security & Compliance Platform — MVP**
 
 NexGuard AI is a defensive cybersecurity prototype. It demonstrates event ingestion, transparent risk scoring, event-specific security recommendations, a basic ISO/IEC 27001 control mapping, and an approval-gated response workflow.
 
-> **Important:** This is a prototype, not a production security product, certified compliance tool, SIEM replacement, or autonomous response system. It does not sniff traffic, scan networks, block IPs, isolate endpoints, or make changes to infrastructure. Risk scores and control mappings are illustrative and require validation by qualified security and compliance professionals.
 
 ## Features
 
